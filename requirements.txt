@@ -1,0 +1,6 @@
+﻿mcp>=1.12,<2
+uvicorn
+httpx
+starlette
+pydantic
+python-dotenv

@@ -1,0 +1,9 @@
+.env
+venv/
+__pycache__/
+*.py[cod]
+*.db
+eval_results.json
+genie_backup.py
+genie_before_*.py
+new_page_before_*.html

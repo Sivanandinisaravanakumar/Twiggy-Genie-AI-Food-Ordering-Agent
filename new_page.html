@@ -1,0 +1,770 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie | Food, Made Magical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --green:#174d38;
+  --green2:#246b4b;
+  --orange:#f28b43;
+  --cream:#faf8f1;
+  --white:#fff;
+  --ink:#20352a;
+  --muted:#829087;
+  --border:#e9ece5;
+  --shadow:0 12px 35px rgba(26,61,43,.08);
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  margin:0;
+  font-family:'DM Sans',sans-serif;
+  color:var(--ink);
+  background:var(--cream);
+}
+button,input { font:inherit; }
+button { cursor:pointer; }
+
+header {
+  height:76px;
+  padding:0 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  color:var(--green);
+  font-size:23px;
+  font-weight:800;
+  letter-spacing:-1px;
+}
+.logo {
+  width:43px;
+  height:43px;
+  border-radius:15px;
+  background:var(--green);
+  color:white;
+  display:grid;
+  place-items:center;
+  font-size:24px;
+}
+.nav {
+  display:flex;
+  align-items:center;
+  gap:30px;
+}
+.nav a {
+  text-decoration:none;
+  color:#52645a;
+  font-size:14px;
+  font-weight:600;
+}
+.nav a:hover { color:var(--green); }
+.header-right {
+  display:flex;
+  align-items:center;
+  gap:15px;
+}
+.ai-status {
+  color:var(--green);
+  background:#edf6ef;
+  padding:9px 14px;
+  border-radius:30px;
+  font-size:12px;
+  font-weight:700;
+}
+.ai-status span { color:#27a35c; }
+
+main {
+  max-width:1280px;
+  margin:auto;
+  padding:30px 25px 70px;
+}
+.hero {
+  min-height:390px;
+  border-radius:28px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  position:relative;
+  background:
+    linear-gradient(90deg,rgba(13,48,33,.96) 0%,rgba(13,48,33,.82) 43%,rgba(13,48,33,.08) 100%),
+    url('https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1800&q=85') center/cover;
+  padding:55px 6%;
+  color:white;
+}
+.hero-content {
+  max-width:590px;
+  position:relative;
+  z-index:1;
+}
+.eyebrow {
+  color:#ffd3a6;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+.hero h1 {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(38px,5vw,62px);
+  line-height:1.12;
+  margin:18px 0;
+  letter-spacing:-1.5px;
+}
+.hero h1 span { color:#ffc18c; }
+.hero p {
+  color:#e2eee4;
+  line-height:1.8;
+  max-width:470px;
+  font-size:15px;
+}
+.search-box {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:white;
+  padding:7px;
+  border-radius:13px;
+  max-width:510px;
+  margin-top:27px;
+  box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+.search-box input {
+  border:0;
+  outline:none;
+  min-width:0;
+  flex:1;
+  padding:12px;
+  color:var(--ink);
+  font-size:14px;
+}
+.search-box button {
+  border:0;
+  background:var(--orange);
+  color:white;
+  padding:13px 19px;
+  border-radius:9px;
+  font-weight:800;
+}
+.search-box button:hover { background:#df7730; }
+
+.section { margin-top:43px; }
+.section-heading {
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:15px;
+  margin-bottom:19px;
+}
+.section-heading h2 {
+  font-family:'Playfair Display',serif;
+  color:var(--green);
+  font-size:27px;
+  margin:0;
+}
+.section-heading p {
+  margin:5px 0 0;
+  color:var(--muted);
+  font-size:13px;
+}
+.section-tag {
+  font-size:12px;
+  color:var(--green);
+  font-weight:700;
+}
+
+.categories {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:16px;
+}
+.category {
+  border:1px solid var(--border);
+  border-radius:17px;
+  background:white;
+  padding:12px;
+  text-align:center;
+  transition:.2s;
+}
+.category:hover {
+  transform:translateY(-4px);
+  box-shadow:var(--shadow);
+  border-color:#c6d8c9;
+}
+.category img {
+  width:100%;
+  height:105px;
+  object-fit:cover;
+  border-radius:12px;
+}
+.category strong {
+  display:block;
+  margin-top:11px;
+  font-size:13px;
+  color:var(--ink);
+}
+.category small {
+  display:block;
+  color:var(--muted);
+  margin-top:4px;
+  font-size:11px;
+}
+
+.feature-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:18px;
+}
+.feature-card {
+  position:relative;
+  min-height:215px;
+  overflow:hidden;
+  border-radius:19px;
+  background:#ddd;
+  cursor:pointer;
+  box-shadow:var(--shadow);
+}
+.feature-card img {
+  width:100%;
+  height:215px;
+  object-fit:cover;
+  display:block;
+  transition:transform .4s;
+}
+.feature-card:hover img { transform:scale(1.06); }
+.feature-card::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(0deg,rgba(12,36,24,.88),transparent 80%);
+}
+.feature-info {
+  position:absolute;
+  bottom:18px;
+  left:19px;
+  z-index:1;
+  color:white;
+}
+.feature-info h3 {
+  font-size:19px;
+  margin:0 0 5px;
+}
+.feature-info p {
+  font-size:12px;
+  margin:0;
+  color:#e3eee5;
+}
+.explore {
+  display:inline-block;
+  margin-top:9px;
+  font-size:12px;
+  font-weight:800;
+  color:#ffd0a7;
+}
+
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+  gap:23px;
+  margin-top:45px;
+  align-items:start;
+}
+.panel {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:19px;
+  padding:22px;
+  margin-bottom:18px;
+  box-shadow:0 5px 20px rgba(20,50,30,.035);
+}
+.panel h2 {
+  color:var(--green);
+  font-family:'Playfair Display',serif;
+  font-size:21px;
+  margin:0 0 8px;
+}
+.panel-subtitle {
+  color:var(--muted);
+  font-size:12px;
+  margin:0 0 17px;
+}
+#log {
+  min-height:260px;
+  max-height:420px;
+  overflow:auto;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.75;
+  font-size:13px;
+  color:#405247;
+  background:#f8faf6;
+  padding:17px;
+  border-radius:12px;
+  margin:0;
+}
+#cart {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.7;
+  background:#f8faf6;
+  padding:15px;
+  border-radius:12px;
+  min-height:100px;
+  margin:0;
+}
+.chat-form {
+  display:flex;
+  gap:9px;
+  margin-top:14px;
+}
+.chat-form input {
+  flex:1;
+  min-width:0;
+  border:1px solid var(--border);
+  background:#fff;
+  padding:14px;
+  border-radius:11px;
+  outline:none;
+  font-size:13px;
+}
+.chat-form input:focus {
+  border-color:var(--green2);
+  box-shadow:0 0 0 3px rgba(36,107,75,.08);
+}
+.primary-btn {
+  border:0;
+  background:var(--green);
+  color:white;
+  padding:12px 19px;
+  border-radius:11px;
+  font-weight:800;
+}
+.primary-btn:hover { background:var(--green2); }
+.primary-btn:disabled { opacity:.55; cursor:wait; }
+.hint {
+  color:var(--muted);
+  font-size:11px;
+  margin-top:12px;
+}
+#toolActivity {
+  max-height:370px;
+  overflow-y:auto;
+}
+.tool-card {
+  background:#f8faf7;
+  padding:13px;
+  margin:10px 0;
+  border-radius:11px;
+  border:1px solid var(--border);
+  overflow-wrap:anywhere;
+}
+.tool-card strong {
+  color:var(--green);
+  font-size:13px;
+}
+.tool-card pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:11px;
+  line-height:1.5;
+  color:#405247;
+  margin:9px 0 0;
+}
+.token-box {
+  display:none;
+}
+.token-box input { width:100%; }
+
+.genie-float {
+  position:fixed;
+  bottom:24px;
+  right:25px;
+  z-index:30;
+  background:var(--orange);
+  color:white;
+  border:0;
+  border-radius:50px;
+  padding:15px 22px;
+  box-shadow:0 8px 28px rgba(180,95,36,.3);
+  font-weight:800;
+}
+.genie-float:hover { background:#df7730; }
+
+footer {
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  padding:25px;
+  border-top:1px solid var(--border);
+  background:white;
+}
+footer strong { color:var(--green); }
+
+@media(max-width:850px) {
+  .nav { display:none; }
+  .categories { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .layout { grid-template-columns:1fr; }
+}
+@media(max-width:560px) {
+  header { padding:0 16px; height:66px; }
+  .brand { font-size:19px; }
+  .ai-status { font-size:10px; padding:8px; }
+  main { padding:17px 14px 55px; }
+  .hero { min-height:400px; padding:30px 23px; border-radius:20px; }
+  .hero h1 { font-size:40px; }
+  .search-box { flex-wrap:wrap; }
+  .search-box input { width:100%; }
+  .search-box button { width:100%; }
+  .categories { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .category img { height:100px; }
+  .feature-grid { grid-template-columns:1fr; }
+  .feature-card,.feature-card img { height:190px; min-height:190px; }
+  .section-heading h2 { font-size:23px; }
+  .panel { padding:16px; }
+  .chat-form { flex-direction:column; }
+  .chat-form button { width:100%; }
+  .genie-float { right:14px; bottom:14px; }
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">T</div>
+    Twiggy Genie
+  </div>
+  <nav class="nav">
+    <a href="#home">Home</a>
+    <a href="#categories">Categories</a>
+    <a href="#explore">Explore</a>
+    <a href="#assistant">AI Assistant</a>
+  </nav>
+  <div class="header-right">
+    <div class="ai-status"><span>●</span> Genie is ready</div>
+  </div>
+</header>
+
+<main id="home">
+
+  <section class="hero">
+    <div class="hero-content">
+      <div class="eyebrow">A little magic in every meal</div>
+      <h1>Good food.<br><span>Great mood.</span></h1>
+      <p>
+        Discover delicious food, explore restaurants and let your personal
+        AI food assistant make ordering effortless.
+      </p>
+      <div class="search-box">
+        <input id="mainSearch" placeholder="What are you craving today?">
+        <button type="button" id="searchBtn">Find food ↗</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="categories">
+    <div class="section-heading">
+      <div>
+        <h2>Explore your cravings</h2>
+        <p>Pick a category and let Genie find something delicious.</p>
+      </div>
+      <span class="section-tag">Made with love ✦</span>
+    </div>
+
+    <div class="categories">
+      <button class="category" data-prompt="Find biryani dishes">
+        <img src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=500&q=80" alt="Biryani">
+        <strong>Biryani</strong><small>Rich & flavourful</small>
+      </button>
+      <button class="category" data-prompt="Find South Indian food">
+        <img src="https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=500&q=80" alt="South Indian food">
+        <strong>South Indian</strong><small>Comfort classics</small>
+      </button>
+      <button class="category" data-prompt="Find pizza">
+        <img src="https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=500&q=80" alt="Pizza">
+        <strong>Pizza</strong><small>Cheesy goodness</small>
+      </button>
+      <button class="category" data-prompt="Find burgers">
+        <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80" alt="Burger">
+        <strong>Burgers</strong><small>Big bites</small>
+      </button>
+      <button class="category" data-prompt="Find vegetarian dishes">
+        <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=500&q=80" alt="Vegetarian food">
+        <strong>Veg delights</strong><small>Fresh & colourful</small>
+      </button>
+      <button class="category" data-prompt="Find desserts">
+        <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=500&q=80" alt="Desserts">
+        <strong>Desserts</strong><small>Sweet endings</small>
+      </button>
+    </div>
+  </section>
+
+  <section class="section" id="explore">
+    <div class="section-heading">
+      <div>
+        <h2>What's on your mind?</h2>
+        <p>Choose a food mood. Genie will search your available menu.</p>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card" data-prompt="Find spicy food">
+        <img src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=850&q=85" alt="Spicy Indian curry">
+        <div class="feature-info">
+          <h3>Spice it up 🌶️</h3>
+          <p>For those who love bold flavours.</p>
+          <span class="explore">Explore spicy dishes ↗</span>
+        </div>
+      </div>
+
+      <div class="feature-card" data-prompt="Find vegetarian restaurants">
+        <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=850&q=85" alt="Fresh vegetarian food">
+        <div class="feature-info">
+          <h3>Fresh & wholesome 🌿</h3>
+          <p>Discover vegetarian favourites.</p>
+          <span class="explore">Explore veg options ↗</span>
+        </div>
+      </div>
+
+      <div class="feature-card" data-prompt="Find dishes under 300 rupees">
+        <img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=850&q=85" alt="Delicious food bowl">
+        <div class="feature-info">
+          <h3>Good food, good value ✨</h3>
+          <p>Explore dishes within your budget.</p>
+          <span class="explore">Find budget meals ↗</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section id="assistant">
+      <div class="panel">
+        <h2>✦ Meet your Genie</h2>
+        <p class="panel-subtitle">
+          Your personal food assistant. Just tell Genie what you want.
+        </p>
+
+        <pre id="log">Welcome to Twiggy Genie! 🍃
+
+I'm ready to help you discover food.
+
+Try asking:
+• Find vegetarian restaurants
+• I want spicy chicken biryani
+• Find dishes under ₹300
+• Add two masala dosas
+• Track my order
+
+What are you craving today?</pre>
+
+        <form class="chat-form" id="chatForm">
+          <input id="q" placeholder="Ask Genie anything about food..." required>
+          <button class="primary-btn" id="sendBtn" type="submit">Send ↗</button>
+        </form>
+        <div class="hint">Powered by AI and the Twiggy Commerce MCP server.</div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>🛒 Your live cart</h2>
+        <p class="panel-subtitle">Your selected food, all in one place.</p>
+        <pre id="cart">Your cart is empty.</pre>
+        <div class="hint">Cart information is returned by your commerce backend.</div>
+      </div>
+
+      <div class="panel">
+        <h2>⚙ Genie activity</h2>
+        <p class="panel-subtitle">See what your AI assistant is doing.</p>
+        <div id="toolActivity">
+          <p class="hint">Your MCP tool calls will appear here.</p>
+        </div>
+      </div>
+
+      <div class="panel token-box">
+        <label for="t">Secure session token</label>
+        <input id="t" type="password" autocomplete="off">
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <strong>Twiggy Genie</strong> · A little magic in every meal 🍃
+</footer>
+
+<button class="genie-float" id="askGenie" type="button">✦ Ask Genie AI</button>
+
+<script>
+const tokenInput = document.getElementById("t");
+const questionInput = document.getElementById("q");
+const log = document.getElementById("log");
+const cart = document.getElementById("cart");
+const sendBtn = document.getElementById("sendBtn");
+const toolActivity = document.getElementById("toolActivity");
+
+async function initializeDemoAccess() {
+    const savedToken = localStorage.getItem("twiggy_bearer_token");
+
+    if (savedToken) {
+        tokenInput.value = savedToken;
+        return;
+    }
+
+    tokenInput.placeholder = "Creating demo access...";
+    tokenInput.disabled = true;
+
+    try {
+        const response = await fetch("/api/demo-token", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.token) {
+            throw new Error(data.error || "Demo access creation failed");
+        }
+
+        tokenInput.value = data.token;
+        localStorage.setItem("twiggy_bearer_token", data.token);
+        tokenInput.placeholder = "Demo access ready";
+    } catch (error) {
+        log.textContent += "\nDemo access error: " + error.message;
+        tokenInput.placeholder = "Demo access unavailable";
+    } finally {
+        tokenInput.disabled = false;
+    }
+}
+
+initializeDemoAccess();
+
+document.getElementById("chatForm").addEventListener("submit", send);
+
+document.getElementById("searchBtn").addEventListener("click", () => {
+    const value = document.getElementById("mainSearch").value.trim();
+    if (!value) return;
+    questionInput.value = "Find " + value;
+    document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
+    questionInput.focus();
+});
+
+document.getElementById("mainSearch").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("searchBtn").click();
+    }
+});
+
+document.querySelectorAll("[data-prompt]").forEach(card => {
+    card.addEventListener("click", () => {
+        questionInput.value = card.dataset.prompt;
+        document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
+        questionInput.focus();
+    });
+});
+
+document.getElementById("askGenie").addEventListener("click", () => {
+    document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
+    questionInput.focus();
+});
+
+async function send(event) {
+    event.preventDefault();
+
+    const text = questionInput.value.trim();
+    const token = tokenInput.value.trim();
+
+    if (!text) return;
+
+    if (!token) {
+        log.textContent += "\nPlease wait for demo access to initialize.";
+        return;
+    }
+
+    localStorage.setItem("twiggy_bearer_token", token);
+    questionInput.value = "";
+    log.textContent += "\n\nYou: " + text;
+
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Thinking...";
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({token: token, text: text})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            log.textContent += "\nServer error: " + (data.error || response.status);
+            return;
+        }
+
+        const traces = data.trace || [];
+        toolActivity.replaceChildren();
+
+        if (traces.length > 0) {
+            for (const item of traces) {
+                log.textContent += "\n\nTool: " + item.tool;
+                log.textContent += "\nArguments: " + item.args;
+                log.textContent += "\nResult: " + item.result;
+
+                const card = document.createElement("div");
+                card.className = "tool-card";
+
+                const heading = document.createElement("strong");
+                heading.textContent = "⚙ " + item.tool;
+
+                const args = document.createElement("pre");
+                args.textContent = "Arguments:\n" + item.args;
+
+                const result = document.createElement("pre");
+                result.textContent = "Result:\n" + item.result;
+
+                card.append(heading, args, result);
+                toolActivity.appendChild(card);
+            }
+        } else {
+            const empty = document.createElement("p");
+            empty.className = "hint";
+            empty.textContent = "No MCP tools called in this message.";
+            toolActivity.appendChild(empty);
+        }
+
+        log.textContent += "\n\nGenie: " + data.reply;
+
+        const cartData = data.cart || {items: [], total: 0};
+        cart.textContent = JSON.stringify(cartData, null, 2);
+
+        log.scrollTop = log.scrollHeight;
+
+    } catch (error) {
+        log.textContent += "\nConnection error: " + error.message;
+    } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send ↗";
+    }
+}
+</script>
+</body>
+</html>
