@@ -1,5 +1,5 @@
 """Twiggy commerce + MCP server (Streamable HTTP at /mcp)."""
-import json, math, os, secrets, sqlite3, time
+import hashlib, hmac, json, math, os, secrets, sqlite3, time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 import uvicorn
@@ -34,6 +34,19 @@ def auth(ctx: Context):
     row = one("SELECT profile FROM users WHERE token=?", token)
     if not row: raise ValueError("Unauthorized: missing or invalid bearer token")
     return token, json.loads(row[0])
+
+
+def hash_password(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"),
+        bytes.fromhex(salt), 200000
+    ).hex()
+    return salt, digest
+
+def verify_password(password, salt, expected):
+    _, actual = hash_password(password, salt)
+    return hmac.compare_digest(actual, expected)
 
 def norm(a):
     a = a.lower().strip().replace("_", " ").rstrip("s")
@@ -216,7 +229,7 @@ async def eval_token(req):
     except Exception:
         return JSONResponse({"error": "invalid profile"}, status_code=400)
     token = secrets.token_urlsafe(24)
-    db.execute("INSERT INTO users VALUES(?,?)", (token, json.dumps(p)))
+    db.execute("INSERT INTO users(token,profile,email) VALUES(?,?,?)", (token, json.dumps(p), None))
     return JSONResponse({"token": token})
 
 
@@ -363,6 +376,110 @@ async def catalogue(req):
             {"error": "Catalogue request failed. Check the MCP server terminal."},
             status_code=500
         )
+
+db.executescript("""
+CREATE TABLE IF NOT EXISTS accounts(
+    email TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    profile TEXT NOT NULL
+);
+""")
+
+user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+if "email" not in user_columns:
+    db.execute("ALTER TABLE users ADD COLUMN email TEXT")
+
+
+@mcp.custom_route("/api/signup", methods=["POST"])
+async def signup(req):
+    try:
+        b = await req.json()
+        email = str(b.get("email", "")).strip().lower()
+        password = str(b.get("password", ""))
+        profile = b.get("profile") or {}
+
+        if "@" not in email or len(email) > 254:
+            return JSONResponse({"error": "valid email required"}, status_code=400)
+        if len(password) < 8:
+            return JSONResponse({"error": "password must be at least 8 characters"}, status_code=400)
+        if profile.get("diet", "veg") not in ("veg", "jain", "eggetarian", "nonveg"):
+            return JSONResponse({"error": "invalid diet"}, status_code=400)
+
+        profile.setdefault("diet", "veg")
+        profile.setdefault("allergens", [])
+        profile.setdefault("address", "")
+        profile.setdefault("budget", 500)
+
+        salt, password_hash = hash_password(password)
+        db.execute(
+            "INSERT INTO accounts(email,password_hash,salt,profile) VALUES(?,?,?,?)",
+            (email, password_hash, salt, json.dumps(profile))
+        )
+        token = secrets.token_urlsafe(24)
+        db.execute("INSERT INTO users(token,profile,email) VALUES(?,?,?)",
+                   (token, json.dumps(profile), email))
+        return JSONResponse({"token": token, "profile": profile}, status_code=201)
+    except sqlite3.IntegrityError:
+        return JSONResponse({"error": "email already registered"}, status_code=409)
+    except Exception:
+        return JSONResponse({"error": "invalid signup details"}, status_code=400)
+
+
+@mcp.custom_route("/api/login", methods=["POST"])
+async def login(req):
+    try:
+        b = await req.json()
+        email = str(b.get("email", "")).strip().lower()
+        password = str(b.get("password", ""))
+        row = one("SELECT password_hash,salt,profile FROM accounts WHERE email=?", email)
+        if not row or not verify_password(password, row[1], row[0]):
+            return JSONResponse({"error": "invalid email or password"}, status_code=401)
+
+        profile = json.loads(row[2])
+        token = secrets.token_urlsafe(24)
+        db.execute("INSERT INTO users(token,profile,email) VALUES(?,?,?)",
+                   (token, json.dumps(profile), email))
+        return JSONResponse({"token": token, "profile": profile})
+    except Exception:
+        return JSONResponse({"error": "invalid login details"}, status_code=400)
+
+
+@mcp.custom_route("/api/profile", methods=["GET", "PUT"])
+async def profile_api(req):
+    token = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    row = one("SELECT profile FROM users WHERE token=?", token)
+    if not row:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    profile = json.loads(row[0])
+
+    if req.method == "GET":
+        return JSONResponse({"profile": profile})
+
+    try:
+        updates = await req.json()
+        allowed = {"diet", "allergens", "address", "budget"}
+        if not isinstance(updates, dict) or set(updates) - allowed:
+            return JSONResponse({"error": "invalid profile fields"}, status_code=400)
+
+        updated = {**profile, **updates}
+        if updated.get("diet") not in ("veg", "jain", "eggetarian", "nonveg"):
+            return JSONResponse({"error": "invalid diet"}, status_code=400)
+        if not isinstance(updated.get("allergens"), list):
+            return JSONResponse({"error": "allergens must be a list"}, status_code=400)
+        if not isinstance(updated.get("budget"), (int, float)) or updated["budget"] < 0:
+            return JSONResponse({"error": "invalid budget"}, status_code=400)
+
+        db.execute("UPDATE users SET profile=? WHERE token=?",
+                   (json.dumps(updated), token))
+        account = one("SELECT email FROM users WHERE token=?", token)
+        if account and account[0]:
+            db.execute("UPDATE accounts SET profile=? WHERE email=?",
+                       (json.dumps(updated), account[0]))
+        return JSONResponse({"profile": updated})
+    except Exception:
+        return JSONResponse({"error": "invalid profile data"}, status_code=400)
 
 if __name__ == "__main__":
     uvicorn.run(mcp.streamable_http_app(), host="0.0.0.0", port=int(os.getenv("PORT", 8000)))

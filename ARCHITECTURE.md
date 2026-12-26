@@ -55,7 +55,8 @@ File: new_page.html
 The frontend provides:
 - Conversational chat interface.
 - User message input.
-- Automatic demo-token initialization.
+- Email/password signup and login.
+- User profile setup and retrieval.
 - Streaming chat responses.
 - Visible MCP tool activity.
 - Live cart display.
@@ -163,19 +164,19 @@ Transaction Safety
 - Confirmation IDs expire after five minutes.
 - Confirmation IDs cannot be reused.
 - Cart contents are revalidated before order placement.
-- Orders above Rs. 2,000 require additional confirmation.
+- Orders above Rs. 2,000 require two explicit user confirmations. The second confirmation invokes the MCP placement tool directly, without another LLM call.
 - Closed restaurants cannot proceed through checkout.
 Untrusted Data
 Restaurant descriptions are excluded from model-facing search results to reduce exposure to potentially malicious instructions embedded in external content.
 7. Authentication Flow
-1. The frontend requests demo access.
+1. The user signs up with an email and password or logs in with existing credentials.
 2. The Genie application forwards the request to the MCP server.
 3. The MCP server generates a bearer token.
 4. The token is associated with a user profile in SQLite.
 5. The frontend stores the token in browser local storage.
 6. Genie sends the token in the Authorization header when connecting to the MCP server.
 7. The MCP server validates the token before processing authenticated operations.
-The current implementation provides automatic demo access, not a complete registration and login system.
+The application supports email/password registration and login. Passwords are stored as salted PBKDF2 hashes; bearer tokens identify authenticated sessions.
 8. Evaluation Architecture
 File: evals.py
 
@@ -208,7 +209,7 @@ HTTP Client    HTTPX
 Database    SQLite
 Dataset    JSON
 10. Current Architecture Limitations
-- Full user registration and login are not implemented; the current flow provides demo-token access.
+- Session tokens currently have no expiry or logout-time server-side revocation.
 - Delivery ETA is an estimate based on preparation time and approximate distance.
 - Order lifecycle status is derived from elapsed time rather than a separate background simulation service.
 - Automated proactive delivery notifications are not implemented.

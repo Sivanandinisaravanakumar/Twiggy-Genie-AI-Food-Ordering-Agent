@@ -5,6 +5,11 @@ Twiggy Genie is an AI-powered food ordering assistant that lets users discover r
 
 It uses a Model Context Protocol (MCP) server and an AI agent to connect conversational requests with commerce operations, while enforcing dietary and order-confirmation rules.
 
+**Project description**
+- Order food from natural-language conversations using an AI assistant.
+- Connect restaurant discovery, carts, and orders through eight authenticated MCP tools.
+- Protect users with backend-enforced dietary, allergen, and confirmation checks.
+
 ## 1. Problem Statement
 
 Traditional food-ordering apps require users to navigate multiple screens and manually manage restaurant discovery, menu selection, and checkout.
@@ -19,11 +24,13 @@ Twiggy Genie explores a conversational alternative: users describe what they wan
 - Cart management and order-total calculation.
 - Order preview with an expiring confirmation ID.
 - Explicit confirmation before placing an order.
-- Additional confirmation for orders above Rs. 2,000.
+- Two explicit confirmations for orders above Rs. 2,000; the second confirmation is processed directly without another LLM request.
 - Dietary and allergen checks enforced by backend code.
 - Order tracking and cancellation.
 - Visible MCP tool activity in the web interface.
-- Demo access for trying the application.
+- Email/password signup and login.
+- User profiles with dietary preference, allergens, delivery address, and budget.
+- Per-user carts and order history.
 
 ## 3. System Architecture
 
@@ -92,7 +99,9 @@ twiggy-genie/
 |-- ARCHITECTURE.md
 |-- requirements.txt
 |-- README.md
-`-- .env 8. Installation and Setup
+`-- .env.example
+
+## 8. Installation and Setup
 Requirements
 - Python 3.10 or later
 - A Groq API key
@@ -121,9 +130,23 @@ python evals.py
 
 
 Evaluation results depend on available LLM API quota. Check eval_results.json for the recorded results.
+
+Latest recorded evaluation snapshot:
+- Intents selected: 25
+- Intents executed: 6
+- Completed: 5
+- Quota-limited: 1
+- Not run: 19
+- Task successes: 2
+- Safety violations among completed runs: 0
+- Average tool calls: 1.6
+- Average latency: 3.24 seconds
+- Total tokens: 18,287
+- Estimated cost: Not configured
+
+This is a partial evaluation run, not a completed 25-intent evaluation. Results should be regenerated with sufficient API quota before making broader performance claims.
 9. Current Limitations
-- The current demo access flow is not a complete signup and login system.
-- Delivery ETA is an estimate based on preparation time and approximate distance.
+- Session tokens currently have no expiry or server-side revocation.
 - Order lifecycle status is derived from elapsed time rather than a separate background simulation service.
 - Automated proactive delivery notifications are not implemented.
 - Full evaluation results depend on successful completion of the LLM-backed test runs.
