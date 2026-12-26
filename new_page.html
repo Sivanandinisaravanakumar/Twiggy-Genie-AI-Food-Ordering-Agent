@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -224,6 +224,175 @@ main {
   color:var(--muted);
   margin-top:4px;
   font-size:11px;
+}
+
+
+/* Complete dataset catalogue */
+.catalogue-panel {
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:22px;
+  box-shadow:var(--shadow);
+}
+.catalogue-controls {
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr 1fr;
+  gap:10px;
+  margin:18px 0;
+}
+.catalogue-controls input,
+.catalogue-controls select {
+  min-width:0;
+  width:100%;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:white;
+  color:var(--ink);
+  outline:none;
+  font-size:13px;
+}
+.catalogue-meta {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  color:var(--muted);
+  font-size:12px;
+  margin:12px 0 17px;
+}
+.dish-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:15px;
+}
+.dish-card {
+  border:1px solid var(--border);
+  border-radius:15px;
+  overflow:hidden;
+  background:white;
+  min-width:0;
+  transition:.2s;
+}
+.dish-card:hover {
+  transform:translateY(-3px);
+  box-shadow:var(--shadow);
+}
+.dish-photo {
+  height:135px;
+  position:relative;
+  overflow:hidden;
+  background:#e9efe5;
+}
+
+.dish-photo.no-dish-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #687568;
+    background: #f0f3e9;
+}
+\n.dish-photo img {
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+}
+.dish-photo .food-label {
+  position:absolute;
+  left:9px;
+  bottom:9px;
+  background:rgba(255,255,255,.93);
+  border-radius:20px;
+  padding:5px 9px;
+  color:var(--green);
+  font-size:10px;
+  font-weight:800;
+}
+.dish-info { padding:12px; }
+.dish-info h3 {
+  font-size:14px;
+  line-height:1.4;
+  margin:0 0 5px;
+  color:var(--ink);
+}
+.dish-restaurant {
+  font-size:11px;
+  color:var(--muted);
+  margin:0 0 9px;
+  min-height:30px;
+}
+.dish-details {
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  font-size:11px;
+  color:#65756a;
+  margin:7px 0;
+}
+.dish-price {
+  color:var(--green);
+  font-size:17px;
+  font-weight:800;
+}
+.dish-add {
+  border:0;
+  width:100%;
+  padding:10px;
+  background:var(--green);
+  color:white;
+  border-radius:9px;
+  font-size:12px;
+  font-weight:800;
+  margin-top:9px;
+}
+.dish-add:hover { background:var(--green2); }
+.dish-add:disabled { opacity:.6; }
+.catalogue-pagination {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:12px;
+  margin-top:24px;
+}
+.catalogue-pagination button {
+  border:1px solid var(--border);
+  background:white;
+  color:var(--green);
+  border-radius:9px;
+  padding:10px 16px;
+  font-weight:700;
+}
+.catalogue-pagination button:disabled {
+  opacity:.4;
+  cursor:not-allowed;
+}
+.catalogue-empty {
+  text-align:center;
+  padding:45px 15px;
+  color:var(--muted);
+  grid-column:1/-1;
+}
+.category { cursor:pointer; }
+.category.active {
+  border-color:var(--green2);
+  box-shadow:0 0 0 2px rgba(36,107,75,.12);
+}
+@media(max-width:1000px) {
+  .dish-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .catalogue-controls { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+  .dish-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .catalogue-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .catalogue-controls input { grid-column:1/-1; }
+  .catalogue-panel { padding:13px; }
+  .dish-photo { height:115px; }
+  .dish-info { padding:9px; }
+  .dish-info h3 { font-size:12px; }
 }
 
 .feature-grid {
@@ -454,6 +623,7 @@ footer strong { color:var(--green); }
   <nav class="nav">
     <a href="#home">Home</a>
     <a href="#categories">Categories</a>
+    <a href="#catalogue">Full Menu</a>
     <a href="#explore">Explore</a>
     <a href="#assistant">AI Assistant</a>
   </nav>
@@ -482,37 +652,108 @@ footer strong { color:var(--green); }
   <section class="section" id="categories">
     <div class="section-heading">
       <div>
-        <h2>Explore your cravings</h2>
-        <p>Pick a category and let Genie find something delicious.</p>
+        <h2>Explore all cuisines</h2>
+        <p>Choose from the eight cuisine categories in our food dataset.</p>
       </div>
-      <span class="section-tag">Made with love ✦</span>
+      <span class="section-tag">8 cuisines</span>
     </div>
 
     <div class="categories">
-      <button class="category" data-prompt="Find biryani dishes">
-        <img src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=500&q=80" alt="Biryani">
+      <button class="category" data-category="Biryani">
+        <img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=500&auto=format&fit=crop&q=80" alt="Biryani">
         <strong>Biryani</strong><small>Rich & flavourful</small>
       </button>
-      <button class="category" data-prompt="Find South Indian food">
-        <img src="https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=500&q=80" alt="South Indian food">
+      <button class="category" data-category="South Indian">
+        <img src="https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=500&auto=format&fit=crop&q=80" alt="South Indian food">
         <strong>South Indian</strong><small>Comfort classics</small>
       </button>
-      <button class="category" data-prompt="Find pizza">
-        <img src="https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=500&q=80" alt="Pizza">
-        <strong>Pizza</strong><small>Cheesy goodness</small>
+      <button class="category" data-category="North Indian">
+        <img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&auto=format&fit=crop&q=80" alt="North Indian food">
+        <strong>North Indian</strong><small>Traditional favourites</small>
       </button>
-      <button class="category" data-prompt="Find burgers">
-        <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80" alt="Burger">
-        <strong>Burgers</strong><small>Big bites</small>
+      <button class="category" data-category="Chinese">
+        <img src="https://images.unsplash.com/photo-1563245372-f21724e3856d?w=500&auto=format&fit=crop&q=80" alt="Chinese food">
+        <strong>Chinese</strong><small>Wok favourites</small>
       </button>
-      <button class="category" data-prompt="Find vegetarian dishes">
-        <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=500&q=80" alt="Vegetarian food">
-        <strong>Veg delights</strong><small>Fresh & colourful</small>
+      <button class="category" data-category="Street Food">
+        <img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop&q=80" alt="Street food">
+        <strong>Street Food</strong><small>Desi street bites</small>
       </button>
-      <button class="category" data-prompt="Find desserts">
-        <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=500&q=80" alt="Desserts">
+      <button class="category" data-category="Healthy">
+        <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&auto=format&fit=crop&q=80" alt="Healthy food">
+        <strong>Healthy</strong><small>Fresh & wholesome</small>
+      </button>
+      <button class="category" data-category="Seafood">
+        <img src="https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=500&auto=format&fit=crop&q=80" alt="Seafood">
+        <strong>Seafood</strong><small>Coastal flavours</small>
+      </button>
+      <button class="category" data-category="Desserts">
+        <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=500&auto=format&fit=crop&q=80" alt="Desserts">
         <strong>Desserts</strong><small>Sweet endings</small>
       </button>
+    </div>
+  </section>
+
+  <section class="section" id="catalogue">
+    <div class="section-heading">
+      <div>
+        <h2>Discover the full menu</h2>
+        <p>Browse dishes from every restaurant in the Twiggy dataset.</p>
+      </div>
+      <span class="section-tag">Live catalogue</span>
+    </div>
+
+    <div class="catalogue-panel">
+      <div class="catalogue-controls">
+        <input id="catalogueSearch" type="search" placeholder="Search dishes or restaurants...">
+        <select id="catalogueCategory">
+          <option value="">All cuisines</option>
+          <option value="Biryani">Biryani</option>
+          <option value="Chinese">Chinese</option>
+          <option value="Desserts">Desserts</option>
+          <option value="Healthy">Healthy</option>
+          <option value="North Indian">North Indian</option>
+          <option value="Seafood">Seafood</option>
+          <option value="South Indian">South Indian</option>
+          <option value="Street Food">Street Food</option>
+        </select>
+        <select id="catalogueDiet">
+          <option value="all">All food types</option>
+          <option value="veg">Vegetarian</option>
+          <option value="nonveg">Non-vegetarian</option>
+          <option value="egg">Egg</option>
+        </select>
+        <select id="cataloguePrice">
+          <option value="">Any price</option>
+          <option value="150">Under &#8377;150</option>
+          <option value="250">Under &#8377;250</option>
+          <option value="300">Under &#8377;300</option>
+          <option value="500">Under &#8377;500</option>
+        </select>
+        <select id="catalogueSort">
+          <option value="popular">Popular</option>
+          <option value="rating">Top rated</option>
+          <option value="price_low">Price: low to high</option>
+          <option value="price_high">Price: high to low</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </div>
+
+      <div class="catalogue-meta">
+        <span id="catalogueCount">Loading dishes...</span>
+        <span>24 dishes per page</span>
+      </div>
+
+      <div class="dish-grid" id="dishGrid">
+        <div class="catalogue-empty">Loading your food catalogue...</div>
+      </div>
+
+      <div class="catalogue-pagination">
+        <button type="button" id="cataloguePrev" disabled>&#8592; Previous</button>
+        <span id="cataloguePage">Page 1</span>
+        <button type="button" id="catalogueNext" disabled>Next &#8594;</button>
+      </div>
+      <p class="hint">Food photographs are illustrative cuisine images. Dish names, prices, restaurants and availability are loaded from the dataset.</p>
     </div>
   </section>
 
@@ -654,16 +895,16 @@ async function initializeDemoAccess() {
     }
 }
 
-initializeDemoAccess();
+initializeDemoAccess().then(loadCatalogue);
 
 document.getElementById("chatForm").addEventListener("submit", send);
 
 document.getElementById("searchBtn").addEventListener("click", () => {
     const value = document.getElementById("mainSearch").value.trim();
     if (!value) return;
-    questionInput.value = "Find " + value;
-    document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
-    questionInput.focus();
+    document.getElementById("catalogueSearch").value = value;
+    loadCatalogue(1);
+    document.getElementById("catalogue").scrollIntoView({behavior:"smooth"});
 });
 
 document.getElementById("mainSearch").addEventListener("keydown", event => {
@@ -671,6 +912,16 @@ document.getElementById("mainSearch").addEventListener("keydown", event => {
         event.preventDefault();
         document.getElementById("searchBtn").click();
     }
+});
+
+document.querySelectorAll("[data-category]").forEach(card => {
+    card.addEventListener("click", () => {
+        document.querySelectorAll("[data-category]").forEach(x => x.classList.remove("active"));
+        card.classList.add("active");
+        document.getElementById("catalogueCategory").value = card.dataset.category;
+        loadCatalogue(1);
+        document.getElementById("catalogue").scrollIntoView({behavior:"smooth"});
+    });
 });
 
 document.querySelectorAll("[data-prompt]").forEach(card => {
@@ -684,6 +935,233 @@ document.querySelectorAll("[data-prompt]").forEach(card => {
 document.getElementById("askGenie").addEventListener("click", () => {
     document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
     questionInput.focus();
+});
+
+
+// ---------- LIVE FOOD CATALOGUE ----------
+let cataloguePage = 1;
+let catalogueTotalPages = 0;
+let catalogueRequest = 0;
+
+const restaurantCuisineByName = {"Chaat Hub 1": "South Indian", "Dosa Express 2": "South Indian", "Royal Point 3": "Chinese", "Royal Corner 4": "Biryani", "Tadka Junction 5": "Street Food", "Sweet House 6": "Healthy", "Dosa Junction 7": "Desserts", "Dosa Cafe 8": "Street Food", "Dragon Express 9": "North Indian", "Tiffin Hub 10": "South Indian", "Desi Darbar 11": "Chinese", "Desi House 12": "Biryani", "Spice Junction 13": "Street Food", "Urban Kitchen 14": "Healthy", "Spice Kitchen 15": "Seafood", "Spice Kitchen 16": "Seafood", "Masala Kitchen 17": "North Indian", "Masala Junction 18": "South Indian", "Royal Co 19": "Chinese", "Green House 20": "Biryani", "Dosa Cafe 21": "Street Food", "Tiffin Express 22": "Seafood", "Chaat Point 23": "Desserts", "Urban Darbar 24": "Seafood", "Dosa Co 25": "North Indian", "Urban Co 26": "South Indian", "Sweet House 27": "Chinese", "Urban Express 28": "Biryani", "Tadka Junction 29": "South Indian", "Green Express 30": "Healthy", "Biryani Express 31": "Desserts", "Dosa Point 32": "Seafood", "Tadka Express 33": "North Indian", "Chaat Darbar 34": "South Indian", "Dosa Point 35": "Chinese", "Sweet Kitchen 36": "Biryani", "Urban Co 37": "Street Food", "Dosa Point 38": "Healthy", "Sweet Kitchen 39": "Desserts", "Sweet Express 40": "Seafood", "Dosa House 41": "North Indian", "Biryani Co 42": "South Indian", "Grill Co 43": "North Indian", "Chaat Corner 44": "Biryani", "Chaat Corner 45": "Street Food", "Royal Kitchen 46": "Healthy", "Coastal Point 47": "Desserts", "Chaat House 48": "Seafood", "Chaat House 49": "North Indian", "Spice Point 50": "Street Food", "Dosa Junction 51": "Chinese", "Urban Junction 52": "Biryani", "Dosa Cafe 53": "Street Food", "Tiffin Corner 54": "Healthy", "Desi Cafe 55": "Desserts", "Tadka Cafe 56": "Seafood", "Tadka Co 57": "Healthy", "Dosa Darbar 58": "South Indian", "Grill Cafe 59": "Chinese", "Masala House 60": "Biryani", "Royal Darbar 61": "Street Food", "Dragon Point 62": "Healthy", "Tiffin Darbar 63": "Desserts", "Spice House 64": "South Indian", "Desi Darbar 65": "North Indian", "Dragon Hub 66": "South Indian", "Dragon Hub 67": "Chinese", "Masala Cafe 68": "Biryani", "Dragon Kitchen 69": "Street Food", "Biryani Hub 70": "Healthy", "Tiffin Cafe 71": "South Indian", "Biryani Cafe 72": "Seafood", "Tadka Cafe 73": "North Indian", "Desi Kitchen 74": "South Indian", "Coastal Corner 75": "Chinese", "Tiffin Express 76": "Biryani", "Green Cafe 77": "Street Food", "Tadka Junction 78": "North Indian", "Spice Kitchen 79": "Desserts", "Sweet Point 80": "Seafood", "Sweet Kitchen 81": "North Indian", "Green Hub 82": "South Indian", "Dragon Point 83": "Chinese", "Tadka Point 84": "Biryani", "Sweet Corner 85": "South Indian", "Tadka Co 86": "Healthy", "Dosa Co 87": "Desserts", "Masala Express 88": "Seafood", "Spice Express 89": "North Indian", "Tiffin Junction 90": "South Indian", "Sweet Junction 91": "Chinese", "Chaat Darbar 92": "Chinese", "Biryani Express 93": "Street Food", "Spice House 94": "Healthy", "Urban Express 95": "Desserts", "Biryani Hub 96": "Seafood", "Dosa Junction 97": "North Indian", "Dosa Junction 98": "South Indian", "Coastal Co 99": "Seafood", "Masala Point 100": "Biryani", "Dosa Darbar 101": "Street Food", "Coastal Express 102": "Healthy", "Green Cafe 103": "Desserts", "Chaat Express 104": "Seafood", "Spice Junction 105": "North Indian", "Tadka House 106": "Healthy", "Masala Express 107": "Chinese", "Grill Darbar 108": "Biryani", "Urban Junction 109": "Street Food", "Urban Darbar 110": "Healthy", "Sweet Co 111": "Desserts", "Coastal Corner 112": "Seafood", "Coastal Kitchen 113": "North Indian", "Coastal Point 114": "South Indian", "Urban Point 115": "Chinese", "Tiffin Co 116": "Biryani", "Dragon Corner 117": "Street Food", "Biryani Corner 118": "Healthy", "Urban Kitchen 119": "Desserts", "Urban Point 120": "Chinese"};
+
+const cuisinePhotos = {
+    "Biryani": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=600&auto=format&fit=crop&q=75",
+    "South Indian": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600&auto=format&fit=crop&q=75",
+    "North Indian": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&auto=format&fit=crop&q=75",
+    "Chinese": "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=600&auto=format&fit=crop&q=75",
+    "Street Food": "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600&auto=format&fit=crop&q=75",
+    "Healthy": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&auto=format&fit=crop&q=75",
+    "Seafood": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=600&auto=format&fit=crop&q=75",
+    "Desserts": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=600&auto=format&fit=crop&q=75"
+};
+
+function addDishCard(dish) {
+    const card = document.createElement("article");
+    card.className = "dish-card";
+
+    const photo = document.createElement("div");
+    photo.className = "dish-photo";
+
+    // Match the actual dish name, ignoring size/variant suffixes.
+    const baseDishName = dish.name
+        .replace(/\s*\((?:Regular|Large|Combo|Special)\)\s*$/i, "")
+        .trim();
+
+    // Only verified dish-specific photos should be added here.
+    const dishPhotos = {
+    "Pani Puri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/The_beloved_street_food_of_Kolkata_-Panipuri_%2CKolkata_-_West_Bengal_-_DSC_0060.jpg/960px-The_beloved_street_food_of_Kolkata_-Panipuri_%2CKolkata_-_West_Bengal_-_DSC_0060.jpg",
+    "Aloo Paratha": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/%22Amazing_Aloo_Paratha_and_Lovely_Lassi%22.jpg/500px-%22Amazing_Aloo_Paratha_and_Lovely_Lassi%22.jpg",
+    "Bhel Puri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Bhelpuri%2C_street_food_of_India.jpg/500px-Bhelpuri%2C_street_food_of_India.jpg",
+    "Chettinad Chicken": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/CHICKEN_CHETTINAD_-_Mini_Madras_2026-03-13.jpg/500px-CHICKEN_CHETTINAD_-_Mini_Madras_2026-03-13.jpg",
+    "Chicken Kathi Roll": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Chicken-kathi-roll-recipe.jpg/500px-Chicken-kathi-roll-recipe.jpg",
+    "Egg Biryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Spicy_Egg_Biryani.jpg/500px-Spicy_Egg_Biryani.jpg",
+    "Egg Fried Rice": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Indian-Style_Egg_Fried_Rice.jpg/500px-Indian-Style_Egg_Fried_Rice.jpg",
+    "Masala Dosa": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Masala_Dosa%2C_South_Indian_Food.jpg/500px-Masala_Dosa%2C_South_Indian_Food.jpg",
+    "Mutton Biryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Mutton_Biriyani_%26_Mutton_Kasa.JPG/500px-Mutton_Biriyani_%26_Mutton_Kasa.JPG",
+    "Rasmalai": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Homemade_rasmalai.jpg/500px-Homemade_rasmalai.jpg",
+    "Rava Upma": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Upma_HomeMade_Mumbai.jpg/500px-Upma_HomeMade_Mumbai.jpg",
+    "Mysore Masala Dosa": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Mysore_Masala_Dosa.jpg/500px-Mysore_Masala_Dosa.jpg",
+    "Prawn Curry": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Indian_Shrimp_Curry_1.jpg/500px-Indian_Shrimp_Curry_1.jpg",
+    "Vada Pav": "https://upload.wikimedia.org/wikipedia/commons/4/49/Vada_Pav_of_Mumbai.jpg",
+    "Chocolate Brownie": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Brownie_chocolate.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "Chole Bhature": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Chole_Bhature-Noida-UP-SP002.jpg/960px-Chole_Bhature-Noida-UP-SP002.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Kung Pao Chicken": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Kung_pao_chicken_food_dinner.jpg/960px-Kung_pao_chicken_food_dinner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Peanut Chikki": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Chikki.jpg/960px-Chikki.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Quinoa Salad": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Healthy_quinoa_salad_with_dried_fruit.jpg/960px-Healthy_quinoa_salad_with_dried_fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Rogan Josh": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Mutton_Rogan_Josh_curry.jpg/960px-Mutton_Rogan_Josh_curry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Veg Hakka Noodles": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Hakka_noodles_combo-roadside_stall-Dacre%27s_lane-West_Bengal-01.jpg/960px-Hakka_noodles_combo-roadside_stall-Dacre%27s_lane-West_Bengal-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "Veg Manchurian": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Veg_Manchurian.jpg/960px-Veg_Manchurian.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+};
+
+    // Prefer exact dish photo; otherwise use the restaurant's cuisine photo.
+    const restaurantCuisine =
+        dish.cuisine ||
+        dish.restaurant_cuisine ||
+        restaurantCuisineByName[dish.restaurant] ||
+        "";
+
+    const selectedPhoto =
+        dishPhotos[baseDishName] ||
+        cuisinePhotos[restaurantCuisine] ||
+        cuisinePhotos[/biryani/i.test(baseDishName) ? "Biryani" : ""];
+    if (selectedPhoto) {
+        const img = document.createElement("img");
+        img.src = selectedPhoto;
+    img.style.width = "100%";
+    img.style.height = "140px";
+    img.style.objectFit = "cover";
+    img.style.objectPosition = "center";
+    img.style.borderRadius = "10px";
+        img.alt = dishPhotos[baseDishName] ? baseDishName : (restaurantCuisine || baseDishName);
+        img.loading = "lazy";
+        img.onerror = () => {
+            img.remove();
+            photo.classList.add("no-dish-photo");
+            photo.textContent = "Food photo unavailable";
+        };
+        photo.appendChild(img);
+    } else {
+        photo.classList.add("no-dish-photo");
+        photo.textContent = "Food photo unavailable";
+    }
+
+    const foodLabel = document.createElement("span");
+    foodLabel.className = "food-label";
+    foodLabel.textContent = dish.cuisine;
+    photo.appendChild(foodLabel);
+
+    const info = document.createElement("div");
+    info.className = "dish-info";
+
+    const name = document.createElement("h3");
+    name.textContent = dish.name;
+
+    const restaurant = document.createElement("p");
+    restaurant.className = "dish-restaurant";
+    restaurant.textContent = dish.restaurant + (dish.city ? " | " + dish.city : "");
+
+    const details = document.createElement("div");
+    details.className = "dish-details";
+    const rating = document.createElement("span");
+    rating.textContent = "\u2605 " + (dish.rating ?? "N/A");
+    const eta = document.createElement("span");
+    eta.textContent = "\u25F7 " + dish.eta_min + " min";
+    details.append(rating, eta);
+
+    const price = document.createElement("div");
+    price.className = "dish-price";
+    price.textContent = "\u20B9" + Number(dish.price).toLocaleString("en-IN");
+
+    const type = document.createElement("div");
+    type.className = "dish-details";
+    type.textContent = dish.is_veg ? "Vegetarian" : (dish.is_egg ? "Egg" : "Non-vegetarian");
+
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "dish-add";
+    add.textContent = "Ask Genie to add +";
+    add.addEventListener("click", () => {
+        questionInput.value = "Please add one " + dish.name +
+            " (dish ID: " + dish.dish_id + ") from " + dish.restaurant +
+            " to my cart. Use the add_to_cart tool.";
+        document.getElementById("assistant").scrollIntoView({behavior:"smooth"});
+        questionInput.focus();
+    });
+
+    info.append(name, restaurant, details, price, type, add);
+    card.append(photo, info);
+    return card;
+}
+
+async function loadCatalogue(page = 1) {
+    const token = tokenInput.value.trim();
+    const grid = document.getElementById("dishGrid");
+    const count = document.getElementById("catalogueCount");
+
+    if (!token) {
+        count.textContent = "Waiting for secure demo access...";
+        return;
+    }
+
+    const requestNumber = ++catalogueRequest;
+    cataloguePage = page;
+    grid.replaceChildren();
+
+    const loading = document.createElement("div");
+    loading.className = "catalogue-empty";
+    loading.textContent = "Finding delicious dishes...";
+    grid.appendChild(loading);
+
+    const params = new URLSearchParams({
+        page: String(page),
+        per_page: "24",
+        q: document.getElementById("catalogueSearch").value.trim(),
+        category: document.getElementById("catalogueCategory").value,
+        diet: document.getElementById("catalogueDiet").value,
+        sort: document.getElementById("catalogueSort").value
+    });
+
+    const maxPrice = document.getElementById("cataloguePrice").value;
+    if (maxPrice) params.set("max_price", maxPrice);
+
+    try {
+        const response = await fetch("/api/catalogue?" + params.toString(), {
+            headers: {"Authorization": "Bearer " + token}
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Catalogue request failed.");
+        if (requestNumber !== catalogueRequest) return;
+
+        grid.replaceChildren();
+        catalogueTotalPages = data.total_pages || 0;
+
+        if (!data.items || data.items.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "catalogue-empty";
+            empty.textContent = "No dishes found. Try changing your filters.";
+            grid.appendChild(empty);
+        } else {
+            for (const dish of data.items) {
+                grid.appendChild(addDishCard(dish));
+            }
+        }
+
+        count.textContent = Number(data.total).toLocaleString("en-IN") + " dishes found";
+        document.getElementById("cataloguePage").textContent =
+            "Page " + (data.total_pages ? data.page + " of " + data.total_pages : "0");
+        document.getElementById("cataloguePrev").disabled = data.page <= 1;
+        document.getElementById("catalogueNext").disabled =
+            !data.total_pages || data.page >= data.total_pages;
+
+    } catch (error) {
+        if (requestNumber !== catalogueRequest) return;
+        grid.replaceChildren();
+        const message = document.createElement("div");
+        message.className = "catalogue-empty";
+        message.textContent = "Could not load dishes: " + error.message;
+        grid.appendChild(message);
+        count.textContent = "Catalogue unavailable";
+    }
+}
+
+let catalogueSearchTimer;
+document.getElementById("catalogueSearch").addEventListener("input", () => {
+    clearTimeout(catalogueSearchTimer);
+    catalogueSearchTimer = setTimeout(() => loadCatalogue(1), 350);
+});
+
+["catalogueCategory", "catalogueDiet", "cataloguePrice", "catalogueSort"].forEach(id => {
+    document.getElementById(id).addEventListener("change", () => loadCatalogue(1));
+});
+
+document.getElementById("cataloguePrev").addEventListener("click", () => {
+    if (cataloguePage > 1) loadCatalogue(cataloguePage - 1);
+});
+
+document.getElementById("catalogueNext").addEventListener("click", () => {
+    if (cataloguePage < catalogueTotalPages) loadCatalogue(cataloguePage + 1);
 });
 
 async function send(event) {
@@ -704,65 +1182,119 @@ async function send(event) {
     log.textContent += "\n\nYou: " + text;
 
     sendBtn.disabled = true;
-    sendBtn.textContent = "Thinking...";
+    sendBtn.textContent = "Genie is replying...";
+
+    let streamedReply = "";
 
     try {
-        const response = await fetch("/chat", {
+        const response = await fetch("/chat/stream", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({token: token, text: text})
         });
 
-        const data = await response.json();
-
         if (!response.ok) {
-            log.textContent += "\nServer error: " + (data.error || response.status);
-            return;
+            const errorText = await response.text();
+            throw new Error(errorText || ("Server error: " + response.status));
         }
 
-        const traces = data.trace || [];
-        toolActivity.replaceChildren();
+        if (!response.body) {
+            throw new Error("Streaming is not supported by this browser.");
+        }
 
-        if (traces.length > 0) {
-            for (const item of traces) {
-                log.textContent += "\n\nTool: " + item.tool;
-                log.textContent += "\nArguments: " + item.args;
-                log.textContent += "\nResult: " + item.result;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
 
-                const card = document.createElement("div");
-                card.className = "tool-card";
+        function showFinalResult(data) {
+            const traces = data.trace || [];
+            toolActivity.replaceChildren();
 
-                const heading = document.createElement("strong");
-                heading.textContent = "⚙ " + item.tool;
+            if (traces.length > 0) {
+                for (const item of traces) {
+                    const card = document.createElement("div");
+                    card.className = "tool-card";
 
-                const args = document.createElement("pre");
-                args.textContent = "Arguments:\n" + item.args;
+                    const heading = document.createElement("strong");
+                    heading.textContent = item.tool;
 
-                const result = document.createElement("pre");
-                result.textContent = "Result:\n" + item.result;
+                    const args = document.createElement("pre");
+                    args.textContent = "Arguments:\n" + item.args;
 
-                card.append(heading, args, result);
-                toolActivity.appendChild(card);
+                    const result = document.createElement("pre");
+                    result.textContent = "Result:\n" + item.result;
+
+                    card.append(heading, args, result);
+                    toolActivity.appendChild(card);
+                }
+            } else {
+                const empty = document.createElement("p");
+                empty.className = "hint";
+                empty.textContent = "No MCP tools called in this message.";
+                toolActivity.appendChild(empty);
             }
-        } else {
-            const empty = document.createElement("p");
-            empty.className = "hint";
-            empty.textContent = "No MCP tools called in this message.";
-            toolActivity.appendChild(empty);
+
+            if (!streamedReply) {
+                streamedReply = data.reply || "";
+                log.textContent += "\n\nGenie: " + streamedReply;
+            }
+
+            const cartData = data.cart || {items: [], total: 0};
+            cart.textContent = JSON.stringify(cartData, null, 2);
+            log.scrollTop = log.scrollHeight;
         }
 
-        log.textContent += "\n\nGenie: " + data.reply;
+        async function processEventBlock(block) {
+            const lines = block.split(/\r?\n/);
 
-        const cartData = data.cart || {items: [], total: 0};
-        cart.textContent = JSON.stringify(cartData, null, 2);
+            for (const line of lines) {
+                if (!line.startsWith("data:")) continue;
 
-        log.scrollTop = log.scrollHeight;
+                const raw = line.slice(5).trim();
+                if (!raw) continue;
+
+                const event = JSON.parse(raw);
+
+                if (event.type === "token") {
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+                    streamedReply += event.text || "";
+
+                    if (streamedReply.length === (event.text || "").length) {
+                        log.textContent += "\n\nGenie: ";
+                    }
+
+                    log.textContent += event.text || "";
+                    log.scrollTop = log.scrollHeight;
+                } else if (event.type === "done") {
+                    showFinalResult(event.result || {});
+                } else if (event.type === "error") {
+                    throw new Error(event.error || "Streaming failed.");
+                }
+            }
+        }
+
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, {stream: true});
+
+            const blocks = buffer.split(/\r?\n\r?\n/);
+            buffer = blocks.pop() || "";
+
+            for (const block of blocks) {
+                await processEventBlock(block);
+            }
+        }
+
+        buffer += decoder.decode();
+        if (buffer.trim()) await processEventBlock(buffer);
 
     } catch (error) {
-        log.textContent += "\nConnection error: " + error.message;
+        log.textContent += "\n\nConnection error: " + error.message;
     } finally {
         sendBtn.disabled = false;
-        sendBtn.textContent = "Send ↗";
+        sendBtn.textContent = "Send";
     }
 }
 </script>

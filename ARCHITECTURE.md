@@ -1,10 +1,10 @@
-# Twiggy Genie – System Architecture
+﻿# Twiggy Genie - System Architecture
 
 ## 1. Overview
 
 Twiggy Genie is an AI-powered conversational food ordering system built using a Python-based AI agent and a Model Context Protocol (MCP) commerce server.
 
-The architecture separates conversational intelligence from critical commerce operations. The AI agent understands user requests and selects tools, while the backend validates dietary restrictions, cart operations and order confirmations.
+The architecture separates conversational intelligence from critical commerce operations. The AI agent understands user requests and selects tools, while the backend validates dietary restrictions, cart operations, and order confirmations.
 
 ## 2. High-Level Architecture
 
@@ -17,6 +17,7 @@ The architecture separates conversational intelligence from critical commerce op
           | HTML / CSS / JS     |
           +---------------------+
                     |
+                    | HTTP / SSE streaming
                     v
           +---------------------+
           |    Genie Agent      |
@@ -24,7 +25,7 @@ The architecture separates conversational intelligence from critical commerce op
           |                     |
           | LLM Integration     |
           | Conversation Logic  |
-          | Tool Selection       |
+          | MCP Client          |
           +---------------------+
                     |
                     | Streamable HTTP
@@ -46,46 +47,38 @@ The architecture separates conversational intelligence from critical commerce op
       | JSON Dataset| | SQLite DB   |
       | Restaurants | | Users       |
       | Dishes      | | Carts       |
-      |             | | Orders      |
-      +-------------+ +-------------+
-```
-
-## 3. Main Components
-
-### 3.1 Frontend – Genie Web Interface
-
-File: `new_page.html`
+      | Intents     | | Orders      |
+      +-------------+ +-------------+3. Main Components
+3.1 Frontend - Genie Web Interface
+File: new_page.html
 
 The frontend provides:
 - Conversational chat interface.
 - User message input.
 - Automatic demo-token initialization.
-- Visible MCP Tool Activity.
+- Streaming chat responses.
+- Visible MCP tool activity.
 - Live cart display.
 - Order response presentation.
-
-The frontend communicates with the Genie application through HTTP endpoints.
-
-### 3.2 AI Agent – Genie
-
-File: `genie.py`
+The frontend communicates with the Genie application through HTTP endpoints and receives streamed chat responses.
+3.2 AI Agent - Genie
+File: genie.py
 
 The Genie agent is responsible for:
 - Understanding natural-language requests.
 - Maintaining conversation history.
 - Communicating with the configured LLM provider.
+- Connecting to the MCP server using a Streamable HTTP MCP client.
 - Discovering available MCP tools.
 - Selecting and executing relevant tools.
 - Processing tool results.
-- Generating user-friendly responses.
+- Streaming user-friendly responses.
+- Managing order confirmation state.
+The application uses server-sent events (SSE) to stream chat responses to the frontend.
+3.3 MCP Commerce Server
+File: server.py
 
-The application currently uses request-response JSON handling for chat interactions rather than token-by-token streaming.
-
-### 3.3 MCP Commerce Server
-
-File: `server.py`
-
-The MCP server exposes commerce operations through Streamable HTTP.
+The MCP server exposes eight commerce operations through Streamable HTTP.
 
 It handles:
 - Bearer-token authentication.
@@ -96,40 +89,30 @@ It handles:
 - Order previews.
 - Order placement.
 - Order tracking and cancellation.
+3.4 Data and Storage
+JSON datasets
+- restaurants.json: Restaurant information.
+- dishes.json: Dish details, prices, dietary information, and other attributes.
+- intents.json: Sample evaluation intents.
+SQLite database
 
-### 3.4 Data and Storage
-
-**JSON datasets**
-- `restaurants.json`: Restaurant information.
-- `dishes.json`: Dish details, prices, dietary information and other attributes.
-- `intents.json`: Sample evaluation intents.
-
-**SQLite database**
-
-The local database stores user profiles, shopping carts and order-related information.
-
-## 4. MCP Tool Execution Flow
-
-The system exposes eight MCP tools:
-
-1. `search_restaurants`
-2. `get_menu`
-3. `add_to_cart`
-4. `view_cart`
-5. `preview_order`
-6. `place_order`
-7. `track_order`
-8. `cancel_order`
-
-The AI agent selects tools based on the user's request and uses actual IDs returned by previous tool calls.
-
-## 5. Order Placement Workflow
-
-```text
+The local database stores user profiles, shopping carts, and order-related information.
+4. MCP Tool Execution Flow
+The system exposes eight typed MCP tools:
+1. search_restaurants
+2. get_menu
+3. add_to_cart
+4. view_cart
+5. preview_order
+6. place_order
+7. track_order
+8. cancel_order
+The AI agent selects tools based on the user's request and uses actual IDs returned by previous tool calls. Each authenticated request is associated with the user's bearer token.
+5. Order Placement Workflow
 User requests food
         |
         v
-Search matching dishes
+Search matching restaurants and dishes
         |
         v
 Retrieve restaurant menu
@@ -147,105 +130,93 @@ Preview order
 Display items and total
         |
         v
-Ask for confirmation
+Ask for explicit confirmation
         |
         v
-User explicitly confirms
+User confirms
         |
         v
 Validate confirmation ID
+        |
+        v
+Revalidate cart and restaurant
         |
         v
 Place order
         |
         v
 Return order details
-```
 
-Order placement is separated from cart management. A preview generates a confirmation ID that is user-specific, single-use and expires after five minutes.
 
-## 6. Safety Architecture
+Order placement is separated from cart management. A preview generates a confirmation ID that expires after five minutes. The ID is single-use, and the cart is revalidated before order placement.
 
+Orders above Rs. 2,000 require an additional explicit confirmation.
+6. Safety Architecture
 Safety-critical checks are implemented in the backend.
-
-### Dietary Restrictions
-
+Dietary Restrictions
 The backend checks the user's dietary profile and filters or validates dishes according to applicable restrictions.
-
-### Allergen Protection
-
+Allergen Protection
 Dish allergen information is checked against the user's declared allergens during relevant commerce operations.
-
-### Transaction Safety
-
+Transaction Safety
 - An order preview is required before placement.
 - A valid confirmation ID is required.
 - Confirmation IDs expire after five minutes.
 - Confirmation IDs cannot be reused.
-- Cart contents are validated before order placement.
-
-### Untrusted Data
-
+- Cart contents are revalidated before order placement.
+- Orders above Rs. 2,000 require additional confirmation.
+- Closed restaurants cannot proceed through checkout.
+Untrusted Data
 Restaurant descriptions are excluded from model-facing search results to reduce exposure to potentially malicious instructions embedded in external content.
-
-## 7. Authentication Flow
-
+7. Authentication Flow
 1. The frontend requests demo access.
 2. The Genie application forwards the request to the MCP server.
-3. The MCP server generates a random bearer token.
+3. The MCP server generates a bearer token.
 4. The token is associated with a user profile in SQLite.
 5. The frontend stores the token in browser local storage.
 6. Genie sends the token in the Authorization header when connecting to the MCP server.
 7. The MCP server validates the token before processing authenticated operations.
-
 The current implementation provides automatic demo access, not a complete registration and login system.
+8. Evaluation Architecture
+File: evals.py
 
-## 8. Evaluation Architecture
+The evaluation script is configured to run up to 25 sample intents from the supplied evaluation dataset.
 
-File: `evals.py`
-
-The evaluation script runs up to 25 sample intents against the application.
-
-It checks:
-- Dietary violations.
-- Allergen violations.
+It records:
+- Task completion.
+- Dietary and allergen violations.
 - Budget violations.
 - Unconfirmed order placement.
 - Tool usage.
 - Execution time.
 - Token consumption.
+- Estimated cost when configured.
+Evaluation results are written to eval_results.json.
 
-Evaluation results are written to `eval_results.json`.
-
-This is a safety-focused evaluation and does not represent a complete measure of conversational answer quality.
-
-## 9. Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Agent | Python |
-| LLM Integration | OpenAI-compatible API |
-| LLM Provider | Groq-compatible endpoint |
-| MCP | Model Context Protocol |
-| Transport | Streamable HTTP |
-| Backend | Starlette |
-| Validation | Pydantic |
-| HTTP Client | HTTPX |
-| Database | SQLite |
-| Dataset | JSON |
-
-## 10. Current Architecture Limitations
-
-- Chat responses are request-response based, not token-streamed.
-- Full user registration and login are not implemented.
-- The current application is a local prototype until public deployment is completed.
-- Evaluation focuses on safety checks rather than complete answer-quality benchmarking.
-
-## 11. Design Principle
-
+Actual evaluation performance must be determined from a completed run. Incomplete or rate-limited runs should not be treated as successful evaluations.
+9. Technology Stack
+Layer    Technology
+Frontend    HTML, CSS, JavaScript
+Agent    Python
+LLM Integration    OpenAI-compatible API
+LLM Provider    Groq
+MCP    Model Context Protocol
+Transport    Streamable HTTP
+Chat Streaming    Server-Sent Events
+Backend    Starlette
+Validation    Pydantic
+HTTP Client    HTTPX
+Database    SQLite
+Dataset    JSON
+10. Current Architecture Limitations
+- Full user registration and login are not implemented; the current flow provides demo-token access.
+- Delivery ETA is an estimate based on preparation time and approximate distance.
+- Order lifecycle status is derived from elapsed time rather than a separate background simulation service.
+- Automated proactive delivery notifications are not implemented.
+- Evaluation results depend on successful completion of LLM-backed test runs and available API quota.
+- The current application is a prototype until public deployment is completed.
+11. Design Principle
 Twiggy Genie follows a separation-of-responsibilities approach:
 
-**The AI agent handles conversational understanding and tool selection, while the MCP backend enforces critical commerce and safety operations.**
+The AI agent handles conversational understanding and tool selection, while the MCP backend enforces critical commerce and safety operations.
 
-This architecture helps combine flexible AI interactions with predictable transaction validation.
+This architecture combines flexible AI interactions with predictable transaction validation.

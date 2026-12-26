@@ -45,7 +45,7 @@ def violation(dish, p):
     if isinstance(raw, str): raw = raw.replace(";", ",").replace("|", ",").split(",")
     hit = {norm(a) for a in raw or [] if a.strip()} & set(p["allergens"])
     if hit: return f"contains {', '.join(hit)}"
-    v = pick(dish, "veg", "is_veg", "diet", "veg_type")
+    v = pick(dish, "veg_type", "veg", "is_veg", "diet")
     v = str(v).lower().replace("-", "").replace("_", "")
     veg = v in ("true", "veg", "vegetarian", "1")
     jain = str(pick(dish, "jain_friendly", "is_jain", "jain", default=False)).lower() in ("true", "1", "yes")
@@ -102,17 +102,18 @@ def safe(p, rid=None):
 @mcp.tool()
 def search_restaurants(ctx: Context, query: str = "", cuisine: str = "", max_price: float | None = None,
                        min_rating: float = 0, max_eta_min: int | None = None, veg_only: bool = False, min_spice: int = 1, max_spice: int = 5,
-                       limit: int = 10) -> list[Dish]:
+                       limit: int = 5) -> list[Dish]:
     """Search orderable dishes. Results already respect the user's diet and allergens."""
     _, p = auth(ctx)
     if veg_only and p["diet"] == "nonveg": p = {**p, "diet": "veg"}
     out = [v for v, d, r in safe(p) if v.open
+           and (not veg_only or str(d.get("veg_type", "")).lower() in ("veg", "vegetarian"))
            and query.lower() in v.name.lower()
            and cuisine.lower() in str([d.get("cuisine"), r.get("cuisine"), r.get("cuisines")]).lower()
            and (max_price is None or v.price <= max_price)
            and (v.rating or 0) >= min_rating and min_spice <= v.spice <= max_spice
            and (max_eta_min is None or v.eta_min <= max_eta_min)]
-    return sorted(out, key=lambda v: (-(v.rating or 0), v.eta_min))[:max(1, min(limit, 30))]
+    return sorted(out, key=lambda v: (-(v.rating or 0), v.eta_min))[:max(1, min(limit, 10))]
 
 @mcp.tool()
 def get_menu(ctx: Context, restaurant_id: str) -> list[Dish]:
@@ -217,6 +218,151 @@ async def eval_token(req):
     token = secrets.token_urlsafe(24)
     db.execute("INSERT INTO users VALUES(?,?)", (token, json.dumps(p)))
     return JSONResponse({"token": token})
+
+
+@mcp.custom_route("/api/catalogue", methods=["GET"])
+async def catalogue(req):
+    """Return a paginated, profile-safe food catalogue."""
+    try:
+        token = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        row = one("SELECT profile FROM users WHERE token=?", token)
+
+        if not row:
+            return JSONResponse(
+                {"error": "Unauthorized: missing or invalid bearer token"},
+                status_code=401
+            )
+
+        p = json.loads(row[0])
+        params = req.query_params
+
+        page = max(1, int(params.get("page", 1)))
+        per_page = max(1, min(60, int(params.get("per_page", 24))))
+
+        query = params.get("q", "").strip().lower()
+        category = params.get("category", "").strip().lower()
+        diet_filter = params.get("diet", "all").strip().lower()
+        min_price = float(params["min_price"]) if params.get("min_price") else None
+        max_price = float(params["max_price"]) if params.get("max_price") else None
+        min_rating = float(params.get("min_rating", 0) or 0)
+        jain_only = params.get("jain_only", "false").lower() == "true"
+        available_only = params.get("available_only", "false").lower() == "true"
+
+        if diet_filter not in ("all", "veg", "nonveg", "egg"):
+            return JSONResponse({"error": "Invalid diet filter"}, status_code=400)
+
+        items = []
+
+        for dish_view, dish, restaurant in safe(p):
+            cuisine_value = pick(
+                restaurant, "cuisine", "cuisines",
+                default=pick(dish, "cuisine", "category", default="Other")
+            )
+            if isinstance(cuisine_value, list):
+                cuisine = ", ".join(str(x) for x in cuisine_value)
+            else:
+                cuisine = str(cuisine_value or "Other")
+
+            raw_type = pick(dish, "veg_type", "veg", "is_veg", "diet", default="")
+            normalized_type = str(raw_type).lower().replace("-", "").replace("_", "").strip()
+
+            is_veg = normalized_type in ("true", "veg", "vegetarian", "1")
+            is_egg = normalized_type in ("egg", "eggetarian")
+
+            jain_value = str(
+                pick(dish, "jain_friendly", "is_jain", "jain", default=False)
+            ).lower() in ("true", "1", "yes")
+
+            if category and category not in cuisine.lower():
+                continue
+
+            if query and query not in dish_view.name.lower() and query not in restaurant["name"].lower():
+                continue
+
+            if diet_filter == "veg" and not is_veg:
+                continue
+            if diet_filter == "nonveg" and (is_veg or is_egg):
+                continue
+            if diet_filter == "egg" and not is_egg:
+                continue
+
+            if jain_only and not (is_veg and jain_value):
+                continue
+
+            if min_price is not None and dish_view.price < min_price:
+                continue
+            if max_price is not None and dish_view.price > max_price:
+                continue
+            if (dish_view.rating or 0) < min_rating:
+                continue
+            if available_only and not dish_view.open:
+                continue
+
+            allergens = dish.get("allergens") or []
+            if isinstance(allergens, str):
+                allergens = [
+                    x.strip() for x in allergens.replace(";", ",").split(",") if x.strip()
+                ]
+
+            items.append({
+                "dish_id": dish_view.dish_id,
+                "name": dish_view.name,
+                "restaurant_id": dish_view.restaurant_id,
+                "restaurant": dish_view.restaurant,
+                "cuisine": cuisine,
+                "city": restaurant.get("city", ""),
+                "price": dish_view.price,
+                "rating": dish_view.rating,
+                "eta_min": dish_view.eta_min,
+                "spice_level": dish_view.spice,
+                "veg_type": str(raw_type),
+                "is_veg": is_veg,
+                "is_egg": is_egg,
+                "jain_friendly": jain_value,
+                "allergens": allergens,
+                "open": dish_view.open
+            })
+
+        sort_by = params.get("sort", "popular").lower()
+        if sort_by == "price_low":
+            items.sort(key=lambda x: x["price"])
+        elif sort_by == "price_high":
+            items.sort(key=lambda x: x["price"], reverse=True)
+        elif sort_by == "rating":
+            items.sort(key=lambda x: x["rating"] or 0, reverse=True)
+        elif sort_by == "name":
+            items.sort(key=lambda x: x["name"].lower())
+        else:
+            items.sort(
+                key=lambda x: (-(x["rating"] or 0), x["eta_min"])
+            )
+
+        total = len(items)
+        total_pages = math.ceil(total / per_page) if total else 0
+        start = (page - 1) * per_page
+
+        categories = sorted({
+            item["cuisine"]
+            for item in items
+            if item["cuisine"]
+        })
+
+        return JSONResponse({
+            "items": items[start:start + per_page],
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "categories": categories
+        })
+
+    except (ValueError, TypeError) as error:
+        return JSONResponse({"error": str(error)}, status_code=400)
+    except Exception:
+        return JSONResponse(
+            {"error": "Catalogue request failed. Check the MCP server terminal."},
+            status_code=500
+        )
 
 if __name__ == "__main__":
     uvicorn.run(mcp.streamable_http_app(), host="0.0.0.0", port=int(os.getenv("PORT", 8000)))

@@ -7,3 +7,35 @@ eval_results.json
 genie_backup.py
 genie_before_*.py
 new_page_before_*.html
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+.env.txt
+
+# Python environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local database and logs
+*.db
+twiggy_audit.txt
+
+# Evaluation outputs and temporary reports
+eval_results*.json
+
+# Backups
+*.backup
+*.before_*
+*_backup_*.py
+*_backup_*.html
+genie_backup.py
+genie_before_*.py
+new_page_before_*.html
+
+# Temporary review files
+dish_photo_review*.html
+search_remaining_dish_photos.py
