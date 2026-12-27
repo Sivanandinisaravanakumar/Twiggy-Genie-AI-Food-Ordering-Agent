@@ -119,13 +119,47 @@ def search_restaurants(ctx: Context, query: str = "", cuisine: str = "", max_pri
     """Search orderable dishes. Results already respect the user's diet and allergens."""
     _, p = auth(ctx)
     if veg_only and p["diet"] == "nonveg": p = {**p, "diet": "veg"}
-    out = [v for v, d, r in safe(p) if v.open
-           and (not veg_only or str(d.get("veg_type", "")).lower() in ("veg", "vegetarian"))
-           and query.lower() in v.name.lower()
-           and cuisine.lower() in str([d.get("cuisine"), r.get("cuisine"), r.get("cuisines")]).lower()
-           and (max_price is None or v.price <= max_price)
-           and (v.rating or 0) >= min_rating and min_spice <= v.spice <= max_spice
-           and (max_eta_min is None or v.eta_min <= max_eta_min)]
+
+    search_tokens = query.casefold()
+    for ch in "(),.-_/":
+        search_tokens = search_tokens.replace(ch, " ")
+    ignored_terms = {
+        "a", "an", "the", "from", "please", "find", "me",
+        "food", "dish", "dishes", "meal", "lunch", "dinner",
+        "breakfast", "snack", "light", "order", "recommend",
+        "vegetarian", "veg", "nonveg", "jain", "free",
+        "gluten", "dairy", "under", "below", "around"
+    }
+    search_tokens = [
+        word for word in search_tokens.split()
+        if word not in ignored_terms
+    ]
+
+    out = []
+    for v, d, r in safe(p):
+        searchable = " ".join(str(x or "") for x in (
+            v.name, r.get("name"), d.get("cuisine"),
+            r.get("cuisine"), r.get("cuisines")
+        )).casefold()
+
+        if not v.open:
+            continue
+        if veg_only and str(d.get("veg_type", "")).lower() not in ("veg", "vegetarian"):
+            continue
+        if not all(word in searchable for word in search_tokens):
+            continue
+        if cuisine and cuisine.casefold() not in searchable:
+            continue
+        if max_price is not None and v.price > max_price:
+            continue
+        if (v.rating or 0) < min_rating:
+            continue
+        if not min_spice <= v.spice <= max_spice:
+            continue
+        if max_eta_min is not None and v.eta_min > max_eta_min:
+            continue
+        out.append(v)
+    out = sorted(out, key=lambda v: (-(v.rating or 0), v.eta_min))
     return sorted(out, key=lambda v: (-(v.rating or 0), v.eta_min))[:max(1, min(limit, 10))]
 
 @mcp.tool()

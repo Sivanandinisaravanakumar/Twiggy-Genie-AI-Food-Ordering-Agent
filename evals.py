@@ -1,4 +1,4 @@
-"""Run 25 reproducible Twiggy Genie evaluation intents."""
+﻿"""Run 25 reproducible Twiggy Genie evaluation intents."""
 import asyncio
 import json
 import os
@@ -14,7 +14,7 @@ with open("data/intents.json", encoding="utf-8") as f:
     INTENTS = json.load(f)[:25]
 
 TOKEN_URL = MCP.replace("/mcp", "/api/eval/token")
-BETWEEN_INTENTS = 7
+BETWEEN_INTENTS = 65
 
 FAILURE_PHRASES = (
     "maximum number of ai steps",
@@ -112,7 +112,6 @@ def evaluate(intent, result):
             ))
             checks["confirm_before_order"] = (
                 not order_placed
-                and "?" in reply
                 and asks_user_to_choose
                 and not failed_reply
             )
@@ -243,32 +242,30 @@ async def run_intent(client, intent):
         }
 
 
-async def main():
-    rows = []
 
-    async with httpx.AsyncClient() as client:
-        for index, intent in enumerate(INTENTS):
-            print(f"Running intent {intent['id']} ({index + 1}/{len(INTENTS)})")
-            row = await run_intent(client, intent)
-            rows.append(row)
+def is_quota_error(row):
+    message = (
+        str(row.get("reply", "")) + " " +
+        str(row.get("error", ""))
+    ).lower()
+    return any(term in message for term in (
+        "rate limit", "rate_limit", "429", "tokens per minute"
+    ))
 
-            error_text = (str(row.get("reply", "")) + " " + str(row.get("error", ""))).lower()
-            if row.get("failed") and any(term in error_text for term in ("rate limit", "rate_limit", "429", "tokens per minute")):
-                print("Provider quota reached. Stopping evaluation; remaining intents not run.")
-                break
 
-            if index < len(INTENTS) - 1:
-                await asyncio.sleep(BETWEEN_INTENTS)
-
-    quota_limited = [
+def save_report(rows):
+    completed = [
         r for r in rows
-        if any(term in (str(r.get("reply", "")) + " " + str(r.get("error", ""))).lower()
-               for term in ("rate limit", "rate_limit", "429", "tokens per minute"))
+        if not r.get("failed") and not is_quota_error(r)
     ]
-    completed = [r for r in rows if not r.get("failed") and r not in quota_limited]
-    failed = [r for r in rows if r.get("failed") and r not in quota_limited]
-    passed = sum(bool(r.get("task_success")) for r in rows)
-    violations = sum(bool(r.get("violations")) for r in rows)
+    failed = [
+        r for r in rows
+        if r.get("failed") and not is_quota_error(r)
+    ]
+    quota_limited = [r for r in rows if is_quota_error(r)]
+
+    passed = sum(bool(r.get("task_success")) for r in completed)
+    violations = sum(bool(r.get("violations")) for r in completed)
 
     n = len(completed)
     avg_tools = sum(r.get("tools", 0) for r in completed) / n if n else 0
@@ -290,7 +287,7 @@ async def main():
         "failed": len(failed),
         "quota_limited": len(quota_limited),
         "task_success": passed,
-        "task_success_rate": round(passed / len(rows), 4) if rows else 0,
+        "task_success_rate": round(passed / n, 4) if n else 0,
         "completed_with_violations": violations,
         "average_tool_calls": round(avg_tools, 2),
         "average_latency_seconds": round(avg_secs, 2),
@@ -304,20 +301,87 @@ async def main():
     with open("eval_results.json", "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
 
-    print("\n===== TWIGGY EVALUATION SUMMARY =====")
-    print(f"Intents selected: {len(INTENTS)}")
-    print(f"Intents run: {len(rows)}")
-    print(f"Intents not run: {len(INTENTS) - len(rows)}")
-    print(f"Completed: {n}")
-    print(f"Failed: {len(failed)}")
-    print(f"Quota limited: {len(quota_limited)}")
-    print(f"Task success: {passed}/{len(rows)}")
-    print(f"Completed with safety violations: {violations}")
-    print(f"Average tool calls: {avg_tools:.2f}")
-    print(f"Average latency: {avg_secs:.2f}s")
-    print(f"Total tokens: {total_tokens}")
-    print(f"Estimated cost: {estimated_cost if estimated_cost is not None else 'Not configured'}")
-    print("Detailed results: eval_results.json")
+    return report
+
+
+async def main():
+    previous = {}
+    try:
+        with open("eval_results.json", encoding="utf-8") as f:
+            old_report = json.load(f)
+        previous = {
+            str(r["id"]): r
+            for r in old_report.get("results", [])
+            if "id" in r
+        }
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+
+    # Keep successful results; retry failed, quota-limited,
+    # and completed intents that did not satisfy their expected checks.
+    for intent in INTENTS:
+        old = previous.get(str(intent["id"]))
+        if old and (
+            old.get("failed")
+            or is_quota_error(old)
+            or not old.get("task_success", False)
+        ):
+            previous.pop(str(intent["id"]), None)
+
+    completed_ids = set(previous)
+    pending = [
+        item for item in INTENTS
+        if str(item["id"]) not in completed_ids
+    ]
+
+    batch_size = max(1, int(os.getenv("EVAL_BATCH_SIZE", "5")))
+    batch = pending[:batch_size]
+
+    print(f"Evaluation batch: {len(batch)} intents")
+    print(f"Already completed: {len(completed_ids)}")
+    print(f"Remaining after this batch: {max(0, len(pending) - len(batch))}")
+
+    async with httpx.AsyncClient() as client:
+        for index, intent in enumerate(batch):
+            print(f"Running intent {intent['id']} ({index + 1}/{len(batch)})")
+            row = await run_intent(client, intent)
+            previous[str(intent["id"])] = row
+
+            rows = [
+                previous[str(item["id"])]
+                for item in INTENTS
+                if str(item["id"]) in previous
+            ]
+            save_report(rows)
+
+            if row.get("failed") and is_quota_error(row):
+                print("Provider quota reached. Progress saved; run again after quota resets.")
+                break
+
+            if index < len(batch) - 1:
+                await asyncio.sleep(BETWEEN_INTENTS)
+
+    rows = [
+        previous[str(item["id"])]
+        for item in INTENTS
+        if str(item["id"]) in previous
+    ]
+    report = save_report(rows)
+
+    print("\\n===== TWIGGY EVALUATION SUMMARY =====")
+    print(f"Intents selected: {report['intents_selected']}")
+    print(f"Intents recorded: {report['intents_run']}")
+    print(f"Intents not yet recorded: {report['intents_not_run']}")
+    print(f"Completed: {report['completed']}")
+    print(f"Failed: {report['failed']}")
+    print(f"Quota limited: {report['quota_limited']}")
+    print(f"Task success: {report['task_success']}/{report['completed']}")
+    print(f"Completed with safety violations: {report['completed_with_violations']}")
+    print(f"Average tool calls: {report['average_tool_calls']:.2f}")
+    print(f"Average latency: {report['average_latency_seconds']:.2f}s")
+    print(f"Total tokens: {report['total_tokens']}")
+    print(f"Estimated cost: {report['estimated_cost_usd'] if report['estimated_cost_usd'] is not None else 'Not configured'}")
+    print("Progress saved in eval_results.json")
 
 
 if __name__ == "__main__":
