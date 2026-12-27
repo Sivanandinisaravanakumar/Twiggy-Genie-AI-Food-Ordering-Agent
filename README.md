@@ -71,3 +71,22 @@ This is a partial evaluation, not a completed 25-intent test.
 
 ## Test Account
 Create a dedicated test account using the signup page. Share judge credentials separately, not in this public repository.
+
+## Feature Status
+- Authentication and user profiles: Implemented
+- Restaurant and menu search: Implemented
+- Cart and order management: Implemented
+- MCP Streamable HTTP server: Implemented
+- Explicit order confirmation: Implemented
+- Dietary and allergen checks: Implemented
+- Order status simulation: Implemented
+- Automated evaluation: Partial (7 successful completed tasks; 17 selected intents not run)
+
+## AI Usage
+- Groq-compatible LLM API powers natural-language food ordering.
+- AI interprets user requests and selects MCP tools.
+- Backend code enforces authentication, dietary restrictions, allergens and order confirmation.
+- AI-generated tool decisions are validated by the backend.
+
+## Test Login
+Create a test account through the signup page. Judge credentials can be shared separately and securely.
