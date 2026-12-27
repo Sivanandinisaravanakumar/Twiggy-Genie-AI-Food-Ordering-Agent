@@ -90,3 +90,4 @@ Create a dedicated test account using the signup page. Share judge credentials s
 
 ## Test Login
 Create a test account through the signup page. Judge credentials can be shared separately and securely.
+
