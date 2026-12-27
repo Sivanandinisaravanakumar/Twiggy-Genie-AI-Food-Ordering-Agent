@@ -1,223 +1,194 @@
-﻿# Twiggy Genie - System Architecture
+﻿# Twiggy Genie — System Architecture
 
 ## 1. Overview
 
-Twiggy Genie is an AI-powered conversational food ordering system built using a Python-based AI agent and a Model Context Protocol (MCP) commerce server.
+Twiggy Genie is an AI-powered food ordering application using the Model Context Protocol (MCP).
 
-The architecture separates conversational intelligence from critical commerce operations. The AI agent understands user requests and selects tools, while the backend validates dietary restrictions, cart operations, and order confirmations.
+The system has three main components:
 
-## 2. High-Level Architecture
+1. Commerce and MCP backend — server.py
+2. Genie web application — genie.py
+3. Evaluation runner — evals.py
 
-```text
-                  USER
-                    |
-                    v
-          +---------------------+
-          |   Genie Web UI      |
-          | HTML / CSS / JS     |
-          +---------------------+
-                    |
-                    | HTTP / SSE streaming
-                    v
-          +---------------------+
-          |    Genie Agent      |
-          |    genie.py         |
-          |                     |
-          | LLM Integration     |
-          | Conversation Logic  |
-          | MCP Client          |
-          +---------------------+
-                    |
-                    | Streamable HTTP
-                    | Bearer Authentication
-                    v
-          +---------------------+
-          |    MCP Server       |
-          |    server.py        |
-          |                     |
-          | Authentication      |
-          | Safety Validation   |
-          | Commerce Tools      |
-          +---------------------+
-                    |
-             +------+------+
-             |             |
-             v             v
-      +-------------+ +-------------+
-      | JSON Dataset| | SQLite DB   |
-      | Restaurants | | Users       |
-      | Dishes      | | Carts       |
-      | Intents     | | Orders      |
-      +-------------+ +-------------+3. Main Components
-3.1 Frontend - Genie Web Interface
-File: new_page.html
+## 2. Architecture
 
-The frontend provides:
-- Conversational chat interface.
-- User message input.
-- Email/password signup and login.
-- User profile setup and retrieval.
-- Streaming chat responses.
-- Visible MCP tool activity.
-- Live cart display.
-- Order response presentation.
-The frontend communicates with the Genie application through HTTP endpoints and receives streamed chat responses.
-3.2 AI Agent - Genie
-File: genie.py
+    User / Browser
+          |
+          v
+    Genie Web Application
+       genie.py
+          |
+          | Streamable HTTP
+          | Bearer authentication
+          v
+    MCP Commerce Server
+       server.py
+          |
+          +------------------+
+          |                  |
+          v                  v
+    JSON Seed Data       SQLite Database
+    Restaurants          Accounts
+    Dishes                Carts
+                          Confirmations
+                          Orders
 
-The Genie agent is responsible for:
-- Understanding natural-language requests.
-- Maintaining conversation history.
-- Communicating with the configured LLM provider.
-- Connecting to the MCP server using a Streamable HTTP MCP client.
-- Discovering available MCP tools.
-- Selecting and executing relevant tools.
-- Processing tool results.
-- Streaming user-friendly responses.
-- Managing order confirmation state.
-The application uses server-sent events (SSE) to stream chat responses to the frontend.
-3.3 MCP Commerce Server
-File: server.py
+    Genie Application
+          |
+          v
+    Groq-compatible LLM API
 
-The MCP server exposes eight commerce operations through Streamable HTTP.
+## 3. Commerce Backend
 
-It handles:
-- Bearer-token authentication.
-- User profile retrieval.
-- Dietary and allergen validation.
-- Restaurant and dish searches.
-- Cart operations.
-- Order previews.
-- Order placement.
-- Order tracking and cancellation.
-3.4 Data and Storage
-JSON datasets
-- restaurants.json: Restaurant information.
-- dishes.json: Dish details, prices, dietary information, and other attributes.
-- intents.json: Sample evaluation intents.
-SQLite database
+The backend loads restaurant and dish information from JSON datasets.
 
-The local database stores user profiles, shopping carts, and order-related information.
-4. MCP Tool Execution Flow
-The system exposes eight typed MCP tools:
-1. search_restaurants
-2. get_menu
-3. add_to_cart
-4. view_cart
-5. preview_order
-6. place_order
-7. track_order
-8. cancel_order
-The AI agent selects tools based on the user's request and uses actual IDs returned by previous tool calls. Each authenticated request is associated with the user's bearer token.
-5. Order Placement Workflow
-User requests food
-        |
-        v
-Search matching restaurants and dishes
-        |
-        v
-Retrieve restaurant menu
-        |
-        v
-User selects a dish
-        |
-        v
-Add dish to cart
-        |
-        v
-Preview order
-        |
-        v
-Display items and total
-        |
-        v
-Ask for explicit confirmation
-        |
-        v
-User confirms
-        |
-        v
-Validate confirmation ID
-        |
-        v
-Revalidate cart and restaurant
-        |
-        v
-Place order
-        |
-        v
-Return order details
+Restaurant data includes:
+- Restaurant ID and name
+- City and cuisine
+- Description
+- Latitude and longitude
+- Rating
+- Opening hours
+- Open status
+- Price band
 
+Dish data includes:
+- Dish ID and restaurant ID
+- Dish name
+- Vegetarian classification
+- Jain-friendly field
+- Spice level
+- Allergens
+- Price
+- Preparation time
+- Rating
 
-Order placement is separated from cart management. A preview generates a confirmation ID that expires after five minutes. The ID is single-use, and the cart is revalidated before order placement.
+SQLite stores runtime account, cart, confirmation and order data.
 
-Orders above Rs. 2,000 require an additional explicit confirmation.
-6. Safety Architecture
-Safety-critical checks are implemented in the backend.
-Dietary Restrictions
-The backend checks the user's dietary profile and filters or validates dishes according to applicable restrictions.
-Allergen Protection
-Dish allergen information is checked against the user's declared allergens during relevant commerce operations.
-Transaction Safety
-- An order preview is required before placement.
-- A valid confirmation ID is required.
-- Confirmation IDs expire after five minutes.
-- Confirmation IDs cannot be reused.
-- Cart contents are revalidated before order placement.
-- Orders above Rs. 2,000 require two explicit user confirmations. The second confirmation invokes the MCP placement tool directly, without another LLM call.
-- Closed restaurants cannot proceed through checkout.
-Untrusted Data
-Restaurant descriptions are excluded from model-facing search results to reduce exposure to potentially malicious instructions embedded in external content.
-7. Authentication Flow
-1. The user signs up with an email and password or logs in with existing credentials.
-2. The Genie application forwards the request to the MCP server.
-3. The MCP server generates a bearer token.
-4. The token is associated with a user profile in SQLite.
-5. The frontend stores the token in browser local storage.
-6. Genie sends the token in the Authorization header when connecting to the MCP server.
-7. The MCP server validates the token before processing authenticated operations.
-The application supports email/password registration and login. Passwords are stored as salted PBKDF2 hashes; bearer tokens identify authenticated sessions.
-8. Evaluation Architecture
-File: evals.py
+## 4. MCP Tools
 
-The evaluation script is configured to run up to 25 sample intents from the supplied evaluation dataset.
+The MCP server exposes eight tools:
 
-It records:
-- Task completion.
-- Dietary and allergen violations.
-- Budget violations.
-- Unconfirmed order placement.
-- Tool usage.
-- Execution time.
-- Token consumption.
-- Estimated cost when configured.
-Evaluation results are written to eval_results.json.
+1. search_restaurants — searches orderable dishes.
+2. get_menu — retrieves a user-filtered restaurant menu.
+3. add_to_cart — adds, updates or removes a dish.
+4. view_cart — displays the user's cart.
+5. preview_order — validates the cart and creates a confirmation ID.
+6. place_order — places an order using a valid confirmation.
+7. track_order — retrieves order status.
+8. cancel_order — cancels an eligible order.
 
-Actual evaluation performance must be determined from a completed run. Incomplete or rate-limited runs should not be treated as successful evaluations.
-9. Technology Stack
-Layer    Technology
-Frontend    HTML, CSS, JavaScript
-Agent    Python
-LLM Integration    OpenAI-compatible API
-LLM Provider    Groq
-MCP    Model Context Protocol
-Transport    Streamable HTTP
-Chat Streaming    Server-Sent Events
-Backend    Starlette
-Validation    Pydantic
-HTTP Client    HTTPX
-Database    SQLite
-Dataset    JSON
-10. Current Architecture Limitations
-- Session tokens currently have no expiry or logout-time server-side revocation.
-- Delivery ETA is an estimate based on preparation time and approximate distance.
-- Order lifecycle status is derived from elapsed time rather than a separate background simulation service.
-- Automated proactive delivery notifications are not implemented.
-- Evaluation results depend on successful completion of LLM-backed test runs and available API quota.
-- The current application is a prototype until public deployment is completed.
-11. Design Principle
-Twiggy Genie follows a separation-of-responsibilities approach:
+The server uses Streamable HTTP and bearer-token authentication.
 
-The AI agent handles conversational understanding and tool selection, while the MCP backend enforces critical commerce and safety operations.
+## 5. Authentication
 
-This architecture combines flexible AI interactions with predictable transaction validation.
+Users can sign up, log in and manage their profiles.
+
+Passwords are stored as PBKDF2-HMAC-SHA256 hashes with random salts.
+
+MCP requests are authenticated using bearer tokens. Cart and order access is scoped to the authenticated user.
+
+Current limitation: server-side token expiry and revocation are not implemented.
+
+## 6. Order Workflow
+
+    User request
+         |
+         v
+    Search dishes
+         |
+         v
+    Add items to cart
+         |
+         v
+    View cart
+         |
+         v
+    Preview order
+         |
+         v
+    Show total and cart details
+         |
+         v
+    Wait for explicit user confirmation
+         |
+         v
+    Validate confirmation ID
+         |
+         v
+    Revalidate cart and restaurant
+         |
+         v
+    Place order
+         |
+         v
+    Track or cancel order
+
+Preview confirmation IDs expire after five minutes.
+
+The backend rejects order placement if the cart has changed after preview. A successful order consumes its confirmation ID.
+
+Orders above Rs 2,000 require an additional user confirmation.
+
+## 7. Safety
+
+- Dietary restrictions are checked in backend code.
+- Allergen restrictions are checked in backend code.
+- Cart items are revalidated during preview and order placement.
+- Closed restaurants cannot accept orders.
+- A cart cannot contain dishes from multiple restaurants.
+- Restaurant descriptions are not trusted as system instructions.
+- The assistant must wait for explicit user approval before placing an order.
+
+## 8. Order Status Simulation
+
+Order status is calculated from elapsed time:
+
+- Initial: PLACED
+- 20 seconds: ACCEPTED
+- 60 seconds: PREPARING
+- 180 seconds: OUT_FOR_DELIVERY
+- 300 seconds: DELIVERED
+
+Cancellation is allowed only before preparation begins.
+
+This is a simulator, not a live delivery-partner integration.
+
+## 9. Deployment
+
+The project uses two separate Render services:
+
+- Genie: https://twiggy-genie-ai-food-ordering-agent.onrender.com/
+- MCP: https://twiggy-mcp-server-ks9j.onrender.com/mcp
+
+The Genie service connects to the MCP service using MCP_URL.
+
+Render free services may spin down when inactive. SQLite data stored on an ephemeral filesystem may not persist across redeployments.
+
+## 10. Evaluation
+
+The latest recorded evaluation is partial:
+
+- 25 intents selected
+- 8 attempts recorded
+- 7 completed successfully
+- 1 quota-limited attempt
+- 17 intents not run
+- 0 safety violations among completed tasks
+
+The 7/7 success rate applies only to completed tasks, not all 25 selected intents.
+
+## 11. Design Trade-offs and Limitations
+
+- JSON seed data is easy to inspect and reproduce but is not live restaurant inventory.
+- SQLite is lightweight but needs persistent storage for reliable production use.
+- The Genie and MCP services deploy independently but depend on network communication.
+- Order statuses are simulated using elapsed time.
+- ETA is estimated and does not use live courier GPS.
+- LLM provider rate limits can interrupt requests.
+- Authentication tokens need expiry and revocation support.
+- The current evaluation does not cover all selected intents.
+
+## 12. Design Principle
+
+The LLM interprets user requests and coordinates tools. The backend remains responsible for authentication, dietary checks, allergen enforcement, cart validation and order confirmation.
